@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe Market</title>
+  <style>
+    :root {
+      --bg-1: #08111f;
+      --bg-2: #112b2c;
+      --panel: rgba(11, 18, 32, 0.76);
+      --panel-strong: rgba(12, 21, 36, 0.92);
+      --line: rgba(255, 255, 255, 0.13);
+      --text: #f8fbff;
+      --muted: #9fb1c9;
+      --cyan: #38d6ff;
+      --green: #31f28a;
+      --pink: #ff5b95;
+      --gold: #ffd166;
+      --orange: #ff9364;
+      --shadow: rgba(0, 0, 0, 0.42);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 15% 18%, rgba(56, 214, 255, 0.22), transparent 31%),
+        radial-gradient(circle at 88% 12%, rgba(255, 91, 149, 0.2), transparent 30%),
+        radial-gradient(circle at 72% 82%, rgba(49, 242, 138, 0.16), transparent 32%),
+        linear-gradient(135deg, var(--bg-1), #111827 42%, var(--bg-2));
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent 88%);
+      animation: gridDrift 18s linear infinite;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      min-height: 100vh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(290px, 1fr) minmax(310px, 440px);
+      gap: 24px;
+      align-items: center;
+      padding: 30px 0;
+    }
+
+    .game-zone,
+    .market-zone {
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--green);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 720px;
+      margin: 0 0 12px;
+      font-size: clamp(2.45rem, 7vw, 6rem);
+      line-height: 0.88;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 650px;
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      line-height: 1.55;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .pill {
+      min-height: 38px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.14);
+    }
+
+    .pill strong {
+      color: var(--text);
+    }
+
+    button {
+      border: 0;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .reset-btn {
+      min-height: 38px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      color: #06111b;
+      font-weight: 900;
+      box-shadow: 0 15px 36px rgba(49, 242, 138, 0.21);
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+
+    .reset-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .board-wrap {
+      width: min(560px, 100%);
+      padding: clamp(12px, 3vw, 18px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.055));
+      box-shadow: 0 26px 70px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(22px);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(9px, 2vw, 13px);
+      aspect-ratio: 1;
+      position: relative;
+    }
+
+    .cell {
+      position: relative;
+      min-width: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.045)),
+        rgba(7, 13, 24, 0.72);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 16px 30px rgba(0, 0, 0, 0.23);
+      display: grid;
+      place-items: center;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      overflow: hidden;
+    }
+
+    .cell::after {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 180deg, transparent, rgba(56, 214, 255, 0.17), transparent, rgba(255, 91, 149, 0.12), transparent);
+      opacity: 0;
+      transform: rotate(0deg);
+      transition: opacity 0.2s ease;
+    }
+
+    .cell:not(:disabled):hover {
+      transform: translateY(-5px) scale(1.01);
+      border-color: rgba(56, 214, 255, 0.58);
+      background: rgba(14, 29, 48, 0.88);
+    }
+
+    .cell:not(:disabled):hover::after {
+      opacity: 1;
+      animation: spinGlow 2.6s linear infinite;
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    .mark {
+      position: relative;
+      z-index: 2;
+      width: 66%;
+      height: 66%;
+      display: grid;
+      place-items: center;
+      font-size: clamp(3rem, 11vw, 6.8rem);
+      font-weight: 950;
+      line-height: 1;
+      filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.35));
+      transform: scale(0);
+      animation: popMark 0.42s cubic-bezier(0.18, 1.35, 0.28, 1) forwards;
+    }
+
+    .mark.x {
+      color: var(--cyan);
+      text-shadow: 0 0 24px rgba(56, 214, 255, 0.55);
+    }
+
+    .mark.o {
+      color: var(--pink);
+      text-shadow: 0 0 24px rgba(255, 91, 149, 0.5);
+    }
+
+    .cell.win {
+      border-color: rgba(255, 209, 102, 0.92);
+      animation: winPulse 1s ease-in-out infinite alternate;
+    }
+
+    .status {
+      min-height: 44px;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(0, 0, 0, 0.18);
+      color: #dce8f7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 rgba(49, 242, 138, 0.8);
+      animation: ping 1.35s infinite;
+    }
+
+    .market-zone {
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(22px);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+
+    .live {
+      color: var(--green);
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .odds {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .contract {
+      display: grid;
+      gap: 8px;
+    }
+
+    .contract-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .contract-name {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .contract-value {
+      font-size: 1.62rem;
+      font-weight: 950;
+    }
+
+    .bar {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      transition: width 0.48s cubic-bezier(0.2, 0.85, 0.24, 1);
+    }
+
+    .bar-fill.user {
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      box-shadow: 0 0 18px rgba(56, 214, 255, 0.55);
+    }
+
+    .bar-fill.comp {
+      background: linear-gradient(90deg, var(--pink), var(--orange));
+      box-shadow: 0 0 18px rgba(255, 91, 149, 0.5);
+    }
+
+    .chart {
+      height: 124px;
+      margin: 0 16px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        rgba(3, 8, 17, 0.28);
+      background-size: 100% 25%, 20% 100%, auto;
+      overflow: hidden;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stats {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      min-height: 78px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 1.3rem;
+      line-height: 1.1;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: rgba(2, 8, 16, 0.68);
+      backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease;
+    }
+
+    .modal.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(520px, 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: var(--radius);
+      background: var(--panel-strong);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.2, 1, 0.28, 1);
+      overflow: hidden;
+    }
+
+    .modal.show .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-hero {
+      padding: 24px;
+      background:
+        linear-gradient(135deg, rgba(56, 214, 255, 0.2), rgba(255, 91, 149, 0.18)),
+        rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-hero p {
+      margin: 0 0 6px;
+      color: var(--green);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.78rem;
+    }
+
+    .modal-hero h2 {
+      margin: 0;
+      font-size: clamp(2rem, 7vw, 3.4rem);
+      line-height: 0.95;
+    }
+
+    .modal-body {
+      padding: 18px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .summary-item {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .summary-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .summary-item strong {
+      display: block;
+      margin-top: 7px;
+      font-size: 1.24rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .primary-btn,
+    .ghost-btn {
+      width: 100%;
+      min-height: 42px;
+      border-radius: var(--radius);
+      font-weight: 900;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      color: #06111b;
+    }
+
+    .ghost-btn {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      overflow: hidden;
+    }
+
+    .piece {
+      position: absolute;
+      top: -20px;
+      width: 9px;
+      height: 16px;
+      border-radius: 3px;
+      animation: fall 1.55s ease-in forwards;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+        align-items: start;
+        padding-top: 22px;
+      }
+
+      .board-wrap {
+        margin: 0 auto;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        width: min(100% - 20px, 1180px);
+      }
+
+      .summary-grid,
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .status {
+        align-items: flex-start;
+      }
+    }
+
+    @keyframes gridDrift {
+      from { background-position: 0 0; }
+      to { background-position: 42px 42px; }
+    }
+
+    @keyframes spinGlow {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes popMark {
+      0% { transform: scale(0) rotate(-16deg); opacity: 0; }
+      70% { transform: scale(1.15) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    @keyframes winPulse {
+      from { box-shadow: 0 0 18px rgba(255, 209, 102, 0.18), inset 0 0 0 1px rgba(255, 209, 102, 0.2); }
+      to { box-shadow: 0 0 36px rgba(255, 209, 102, 0.58), inset 0 0 0 1px rgba(255, 209, 102, 0.54); }
+    }
+
+    @keyframes ping {
+      0% { box-shadow: 0 0 0 0 rgba(49, 242, 138, 0.68); }
+      70% { box-shadow: 0 0 0 11px rgba(49, 242, 138, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(49, 242, 138, 0); }
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(680deg);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="game-zone" aria-label="Tic tac toe game">
+      <p class="eyebrow">Live odds tic tac toe</p>
+      <h1>Beat the market.</h1>
+      <p class="subtitle">You are X. The computer is O. Every move reprices the board with live win probabilities, then the final stats settle when the game closes.</p>
+
+      <div class="topbar">
+        <div class="pill">Turn <strong id="turnLabel">You</strong></div>
+        <div class="pill">Round <strong id="roundLabel">1</strong></div>
+        <button class="reset-btn" id="resetBtn" type="button">New game</button>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" aria-label="Board"></div>
+        <div class="status">
+          <span id="statusText">Your move. Take the center if the market leaves it open.</span>
+          <span class="pulse-dot" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="market-zone" aria-label="Live probability panel">
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Probability Market</h2>
+          <span class="live">Live</span>
+        </div>
+        <div class="odds">
+          <div class="contract">
+            <div class="contract-top">
+              <span class="contract-name">User wins</span>
+              <strong class="contract-value" id="userPct">39%</strong>
+            </div>
+            <div class="bar"><div class="bar-fill user" id="userBar"></div></div>
+          </div>
+          <div class="contract">
+            <div class="contract-top">
+              <span class="contract-name">Computer wins</span>
+              <strong class="contract-value" id="compPct">39%</strong>
+            </div>
+            <div class="bar"><div class="bar-fill comp" id="compBar"></div></div>
+          </div>
+          <div class="contract">
+            <div class="contract-top">
+              <span class="contract-name">Draw market</span>
+              <strong class="contract-value" id="drawPct">22%</strong>
+            </div>
+            <div class="bar"><div class="bar-fill" id="drawBar" style="background: linear-gradient(90deg, #ffd166, #fef3c7);"></div></div>
+          </div>
+        </div>
+        <div class="chart">
+          <svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-label="Probability history">
+            <path id="userLine" fill="none" stroke="#38d6ff" stroke-width="3" stroke-linecap="round"></path>
+            <path id="compLine" fill="none" stroke="#ff5b95" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Session Stats</h2>
+          <span id="recordText" class="live">0-0-0</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Moves</span><strong id="movesStat">0</strong></div>
+          <div class="stat"><span>Clock</span><strong id="timeStat">0.0s</strong></div>
+          <div class="stat"><span>Best user odds</span><strong id="bestOddsStat">39%</strong></div>
+          <div class="stat"><span>Momentum</span><strong id="momentumStat">Even</strong></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <p>Market settled</p>
+        <h2 id="resultTitle">Draw</h2>
+      </div>
+      <div class="modal-body">
+        <div class="summary-grid">
+          <div class="summary-item"><span>Winner</span><strong id="winnerSummary">Nobody</strong></div>
+          <div class="summary-item"><span>Total moves</span><strong id="movesSummary">0</strong></div>
+          <div class="summary-item"><span>Game time</span><strong id="timeSummary">0.0s</strong></div>
+          <div class="summary-item"><span>Closing odds</span><strong id="closingSummary">0%</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button class="primary-btn" id="playAgainBtn" type="button">Play again</button>
+          <button class="ghost-btn" id="closeBtn" type="button">View board</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="confetti" id="confetti"></div>
+
+  <script>
+    const boardEl = document.getElementById("board");
+    const statusText = document.getElementById("statusText");
+    const turnLabel = document.getElementById("turnLabel");
+    const roundLabel = document.getElementById("roundLabel");
+    const resetBtn = document.getElementById("resetBtn");
+    const userPct = document.getElementById("userPct");
+    const compPct = document.getElementById("compPct");
+    const drawPct = document.getElementById("drawPct");
+    const userBar = document.getElementById("userBar");
+    const compBar = document.getElementById("compBar");
+    const drawBar = document.getElementById("drawBar");
+    const userLine = document.getElementById("userLine");
+    const compLine = document.getElementById("compLine");
+    const movesStat = document.getElementById("movesStat");
+    const timeStat = document.getElementById("timeStat");
+    const bestOddsStat = document.getElementById("bestOddsStat");
+    const momentumStat = document.getElementById("momentumStat");
+    const recordText = document.getElementById("recordText");
+    const endModal = document.getElementById("endModal");
+    const resultTitle = document.getElementById("resultTitle");
+    const winnerSummary = document.getElementById("winnerSummary");
+    const movesSummary = document.getElementById("movesSummary");
+    const timeSummary = document.getElementById("timeSummary");
+    const closingSummary = document.getElementById("closingSummary");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    const closeBtn = document.getElementById("closeBtn");
+    const confetti = document.getElementById("confetti");
+
+    const wins = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    let board;
+    let gameOver;
+    let playerTurn;
+    let round = 1;
+    let startedAt;
+    let timerId;
+    let probabilityHistory;
+    let bestUserOdds;
+    let record = { user: 0, comp: 0, draw: 0 };
+
+    function emptyBoard() {
+      return Array(9).fill("");
+    }
+
+    function checkWinner(state) {
+      for (const line of wins) {
+        const [a, b, c] = line;
+        if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+          return { winner: state[a], line };
+        }
+      }
+      if (state.every(Boolean)) return { winner: "draw", line: [] };
+      return null;
+    }
+
+    function minimax(state, isCompTurn, alpha = -Infinity, beta = Infinity) {
+      const result = checkWinner(state);
+      if (result) {
+        if (result.winner === "O") return 1;
+        if (result.winner === "X") return -1;
+        return 0;
+      }
+
+      const moves = state.map((value, index) => value ? null : index).filter(index => index !== null);
+
+      if (isCompTurn) {
+        let best = -Infinity;
+        for (const move of moves) {
+          state[move] = "O";
+          best = Math.max(best, minimax(state, false, alpha, beta));
+          state[move] = "";
+          alpha = Math.max(alpha, best);
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+
+      let best = Infinity;
+      for (const move of moves) {
+        state[move] = "X";
+        best = Math.min(best, minimax(state, true, alpha, beta));
+        state[move] = "";
+        beta = Math.min(beta, best);
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+
+    function bestMoveForComp(state) {
+      const moves = state.map((value, index) => value ? null : index).filter(index => index !== null);
+      let bestScore = -Infinity;
+      let bestMoves = [];
+
+      for (const move of moves) {
+        state[move] = "O";
+        const score = minimax(state, false);
+        state[move] = "";
+        if (score > bestScore) {
+          bestScore = score;
+          bestMoves = [move];
+        } else if (score === bestScore) {
+          bestMoves.push(move);
+        }
+      }
+
+      return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+    }
+
+    function estimateProbabilities(state, nextIsUser) {
+      const result = checkWinner(state);
+      if (result) {
+        return {
+          user: result.winner === "X" ? 100 : 0,
+          comp: result.winner === "O" ? 100 : 0,
+          draw: result.winner === "draw" ? 100 : 0
+        };
+      }
+
+      const moves = state.map((value, index) => value ? null : index).filter(index => index !== null);
+      let userWins = 0;
+      let compWins = 0;
+      let draws = 0;
+
+      function walk(sample, userTurn) {
+        const settled = checkWinner(sample);
+        if (settled) {
+          if (settled.winner === "X") userWins += 1;
+          else if (settled.winner === "O") compWins += 1;
+          else draws += 1;
+          return;
+        }
+
+        const available = sample.map((value, index) => value ? null : index).filter(index => index !== null);
+        for (const move of available) {
+          sample[move] = userTurn ? "X" : "O";
+          walk(sample, !userTurn);
+          sample[move] = "";
+        }
+      }
+
+      walk([...state], nextIsUser);
+
+      const total = userWins + compWins + draws || 1;
+      const tacticalScore = minimax([...state], !nextIsUser);
+      const pressure = moves.length <= 5 ? 1.08 : 1;
+      const user = ((userWins / total) * 78 + (tacticalScore === -1 ? 18 : tacticalScore === 0 ? 8 : 1)) / pressure;
+      const comp = ((compWins / total) * 78 + (tacticalScore === 1 ? 18 : tacticalScore === 0 ? 8 : 1)) / pressure;
+      const draw = Math.max(4, 100 - user - comp);
+      const sum = user + comp + draw;
+
+      return {
+        user: Math.round((user / sum) * 100),
+        comp: Math.round((comp / sum) * 100),
+        draw: Math.round((draw / sum) * 100)
+      };
+    }
+
+    function renderBoard(winningLine = []) {
+      boardEl.innerHTML = "";
+      board.forEach((value, index) => {
+        const cell = document.createElement("button");
+        cell.className = `cell${winningLine.includes(index) ? " win" : ""}`;
+        cell.type = "button";
+        cell.setAttribute("aria-label", value ? `${value} at square ${index + 1}` : `Empty square ${index + 1}`);
+        cell.disabled = Boolean(value) || gameOver || !playerTurn;
+        cell.addEventListener("click", () => makePlayerMove(index));
+
+        if (value) {
+          const mark = document.createElement("span");
+          mark.className = `mark ${value.toLowerCase()}`;
+          mark.textContent = value;
+          cell.appendChild(mark);
+        }
+
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function updateProbabilities() {
+      const odds = estimateProbabilities(board, playerTurn);
+      bestUserOdds = Math.max(bestUserOdds, odds.user);
+      probabilityHistory.push(odds);
+
+      userPct.textContent = `${odds.user}%`;
+      compPct.textContent = `${odds.comp}%`;
+      drawPct.textContent = `${odds.draw}%`;
+      userBar.style.width = `${odds.user}%`;
+      compBar.style.width = `${odds.comp}%`;
+      drawBar.style.width = `${odds.draw}%`;
+      bestOddsStat.textContent = `${bestUserOdds}%`;
+      momentumStat.textContent = odds.user > odds.comp ? "User" : odds.comp > odds.user ? "Computer" : "Even";
+      drawChart();
+      return odds;
+    }
+
+    function drawChart() {
+      const history = probabilityHistory.slice(-12);
+      const points = history.map((entry, index) => {
+        const x = history.length === 1 ? 0 : (index / (history.length - 1)) * 320;
+        return { x, userY: 116 - entry.user * 1.08, compY: 116 - entry.comp * 1.08 };
+      });
+
+      userLine.setAttribute("d", points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.userY}`).join(" "));
+      compLine.setAttribute("d", points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.compY}`).join(" "));
+    }
+
+    function makePlayerMove(index) {
+      if (gameOver || !playerTurn || board[index]) return;
+      board[index] = "X";
+      playerTurn = false;
+      statusText.textContent = "Computer is repricing the board...";
+      turnLabel.textContent = "Computer";
+      afterMove();
+
+      if (!gameOver) {
+        window.setTimeout(makeComputerMove, 520);
+      }
+    }
+
+    function makeComputerMove() {
+      if (gameOver) return;
+      const move = bestMoveForComp([...board]);
+      if (move !== undefined) board[move] = "O";
+      playerTurn = true;
+      statusText.textContent = "Your move. Find the edge in the odds.";
+      turnLabel.textContent = "You";
+      afterMove();
+    }
+
+    function afterMove() {
+      const result = checkWinner(board);
+      renderBoard(result ? result.line : []);
+      updateStats();
+      const odds = updateProbabilities();
+
+      if (result) {
+        finishGame(result, odds);
+      }
+    }
+
+    function updateStats() {
+      const moves = board.filter(Boolean).length;
+      movesStat.textContent = moves;
+      const elapsed = (performance.now() - startedAt) / 1000;
+      timeStat.textContent = `${elapsed.toFixed(1)}s`;
+    }
+
+    function finishGame(result, odds) {
+      gameOver = true;
+      clearInterval(timerId);
+      renderBoard(result.line);
+
+      const moves = board.filter(Boolean).length;
+      const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
+      const userClosing = odds.user;
+      const compClosing = odds.comp;
+
+      if (result.winner === "X") {
+        record.user += 1;
+        resultTitle.textContent = "You won";
+        winnerSummary.textContent = "User";
+        statusText.textContent = "You settled the market in your favor.";
+        burstConfetti();
+      } else if (result.winner === "O") {
+        record.comp += 1;
+        resultTitle.textContent = "Computer won";
+        winnerSummary.textContent = "Computer";
+        statusText.textContent = "Computer closed the trade.";
+      } else {
+        record.draw += 1;
+        resultTitle.textContent = "Draw";
+        winnerSummary.textContent = "No winner";
+        statusText.textContent = "Perfectly priced. The board settled as a draw.";
+      }
+
+      recordText.textContent = `${record.user}-${record.comp}-${record.draw}`;
+      movesSummary.textContent = moves;
+      timeSummary.textContent = `${elapsed}s`;
+      closingSummary.textContent = result.winner === "X" ? `${userClosing}% user` : result.winner === "O" ? `${compClosing}% computer` : "100% draw";
+      window.setTimeout(() => endModal.classList.add("show"), 620);
+    }
+
+    function burstConfetti() {
+      confetti.innerHTML = "";
+      const colors = ["#38d6ff", "#31f28a", "#ffd166", "#ff5b95", "#ffffff"];
+      for (let i = 0; i < 70; i += 1) {
+        const piece = document.createElement("span");
+        piece.className = "piece";
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = `${Math.random() * 0.35}s`;
+        piece.style.animationDuration = `${1.1 + Math.random() * 0.9}s`;
+        confetti.appendChild(piece);
+      }
+      window.setTimeout(() => confetti.innerHTML = "", 2200);
+    }
+
+    function resetGame() {
+      board = emptyBoard();
+      gameOver = false;
+      playerTurn = true;
+      probabilityHistory = [];
+      bestUserOdds = 0;
+      startedAt = performance.now();
+      clearInterval(timerId);
+      timerId = setInterval(updateStats, 100);
+      endModal.classList.remove("show");
+      roundLabel.textContent = round;
+      turnLabel.textContent = "You";
+      statusText.textContent = "Your move. Take the center if the market leaves it open.";
+      renderBoard();
+      updateProbabilities();
+      updateStats();
+    }
+
+    resetBtn.addEventListener("click", () => {
+      round += 1;
+      resetGame();
+    });
+
+    playAgainBtn.addEventListener("click", () => {
+      round += 1;
+      resetGame();
+    });
+
+    closeBtn.addEventListener("click", () => endModal.classList.remove("show"));
+
+    resetGame();
+  </script>
+</body>
+</html>
